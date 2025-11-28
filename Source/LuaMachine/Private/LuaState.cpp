@@ -2432,10 +2432,42 @@ void ULuaState::ToUProperty(void* Buffer, UProperty * Property, FLuaValue Value,
 			int32 NewIndex = Helper.AddUninitializedValue();
 			uint8* KeyBuffer = Helper.GetKeyPtr(NewIndex);
 			uint8* ValueBuffer = Helper.GetValuePtr(NewIndex);
+
+#if ENGINE_MAJOR_VERSION > 4 || ENGINE_MINOR_VERSION >= 25
+			FProperty* KeyProp = Helper.GetKeyProperty();
+			FProperty* ValueProp = Helper.GetValueProperty();
+#else
+			UProperty* KeyProp = Helper.GetKeyProperty();
+			UProperty* ValueProp = Helper.GetValueProperty();
+#endif
+
+			if (KeyProp)
+			{
+				KeyProp->InitializeValue(KeyBuffer);
+			}
+			if (ValueProp)
+			{
+				ValueProp->InitializeValue(ValueBuffer);
+			}
+
 			bool bTableItemSuccess = false;
-			ToProperty(KeyBuffer, Helper.GetKeyProperty(), TableKey, bTableItemSuccess, 0);
-			ToProperty(ValueBuffer, Helper.GetValueProperty(), TableKey, bTableItemSuccess, 0);
+			if (KeyProp)
+			{
+				ToProperty(KeyBuffer - KeyProp->GetOffset_ForInternal(), KeyProp, TableKey, bTableItemSuccess, 0);
+			}
+
+			FromLuaValue(Value);
+			FromLuaValue(TableKey);
+			lua_gettable(L, -2);
+			FLuaValue TableValue = ToLuaValue(-1);
+			Pop(2);
+
+			if (ValueProp)
+			{
+				ToProperty(ValueBuffer - ValueProp->GetOffset_ForInternal(), ValueProp, TableValue, bTableItemSuccess, 0);
+			}
 		}
+		Helper.Rehash();
 		return;
 	}
 
