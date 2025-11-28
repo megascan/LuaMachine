@@ -2423,21 +2423,22 @@ void ULuaState::ToUProperty(void* Buffer, UProperty * Property, FLuaValue Value,
 #else
 	if (UMapProperty* MapProperty = Cast<UMapProperty>(Property))
 #endif
-	{
-		FScriptMapHelper_InContainer Helper(MapProperty, Buffer, Index);
-		Helper.EmptyValues();
-		TArray<FLuaValue> TableKeys = ULuaBlueprintFunctionLibrary::LuaTableGetKeys(Value);
-		for (FLuaValue TableKey : TableKeys)
 		{
-			int32 NewIndex = Helper.AddUninitializedValue();
-			uint8* KeyBuffer = Helper.GetKeyPtr(NewIndex);
-			uint8* ValueBuffer = Helper.GetValuePtr(NewIndex);
-			bool bTableItemSuccess = false;
-			ToProperty(KeyBuffer, Helper.GetKeyProperty(), TableKey, bTableItemSuccess, 0);
-			ToProperty(ValueBuffer, Helper.GetValueProperty(), TableKey, bTableItemSuccess, 0);
+			FScriptMapHelper_InContainer Helper(MapProperty, Buffer, Index);
+			Helper.EmptyValues();
+			TArray<FLuaValue> TableKeys = ULuaBlueprintFunctionLibrary::LuaTableGetKeys(Value);
+			for (FLuaValue TableKey : TableKeys)
+			{
+				int32 NewIndex = Helper.AddUninitializedValue();
+				uint8* KeyBuffer = Helper.GetKeyPtr(NewIndex);
+				uint8* ValueBuffer = Helper.GetValuePtr(NewIndex);
+				bool bTableItemSuccess = false;
+				ToProperty(KeyBuffer, Helper.GetKeyProperty(), TableKey, bTableItemSuccess, 0);
+				FLuaValue TableValue = Value.GetField(TableKey.ToString());
+				ToProperty(ValueBuffer, Helper.GetValueProperty(), TableValue, bTableItemSuccess, 0);
+			}
+			return;
 		}
-		return;
-	}
 
 #if ENGINE_MAJOR_VERSION > 4 || ENGINE_MINOR_VERSION >= 25
 	if (FSetProperty* SetProperty = CastField<FSetProperty>(Property))
