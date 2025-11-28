@@ -2432,10 +2432,28 @@ void ULuaState::ToUProperty(void* Buffer, UProperty * Property, FLuaValue Value,
 			int32 NewIndex = Helper.AddUninitializedValue();
 			uint8* KeyBuffer = Helper.GetKeyPtr(NewIndex);
 			uint8* ValueBuffer = Helper.GetValuePtr(NewIndex);
+
+			if (Helper.GetKeyProperty())
+			{
+				Helper.GetKeyProperty()->InitializeValue(KeyBuffer);
+			}
+			if (Helper.GetValueProperty())
+			{
+				Helper.GetValueProperty()->InitializeValue(ValueBuffer);
+			}
+
 			bool bTableItemSuccess = false;
 			ToProperty(KeyBuffer, Helper.GetKeyProperty(), TableKey, bTableItemSuccess, 0);
-			ToProperty(ValueBuffer, Helper.GetValueProperty(), TableKey, bTableItemSuccess, 0);
+
+			FromLuaValue(Value);
+			FromLuaValue(TableKey);
+			lua_gettable(L, -2);
+			FLuaValue TableValue = ToLuaValue(-1);
+			Pop(2);
+
+			ToProperty(ValueBuffer, Helper.GetValueProperty(), TableValue, bTableItemSuccess, 0);
 		}
+		Helper.Rehash();
 		return;
 	}
 
